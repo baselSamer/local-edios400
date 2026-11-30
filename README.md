@@ -72,3 +72,23 @@ For a standalone preview, run the following from `yolo`. Press **q** or **Esc** 
 Use a well-lit subject such as a chair or bottle to demonstrate detection. The included first frame is for checking that the model runs and writes an image, and may yield zero detections.
 
 [Ultralytics YOLO11 documentation](https://docs.ultralytics.com/models/yolo11)
+
+## Pico motor bench voice controls
+
+Both boards must be reachable from the laptop at the same time. Join the Pico's **EDIOS-Bench** Wi-Fi. Use the ESP32's existing station mode to join that network and enter its assigned IPv4 address in the camera viewer. The Pico dashboard uses `192.168.4.1` and the ESP32 must have a different address.
+
+Install the offline speech decoder before joining the bench network. From the repository root:
+
+```sh
+python3 -m venv voice/.venv
+voice/.venv/bin/python -m pip install -r voice/requirements.txt
+cd viewer
+npm ci
+npm start
+```
+
+1. Remove all propellers and secure the motors. In Electron, click **Open Pico voice controls**. Use the existing Pico bench controls to choose the motor and pulse and satisfy the displayed permit or arm requirements.
+2. Click **Listen for Start or Stop** and say one command. **Start** requests the dashboard's **Run** action. **Stop** requests its **Stop** action. The dashboard applies its existing motor controls and watchdog. A voice-started run also requests Stop after six seconds. The dashboard's physical and manual stop controls are available throughout.
+3. Keep the Pico dashboard visible and focused. The existing dashboard stops its run when the window loses focus.
+
+The Pico must already be running firmware with the web dashboard and ESC bench feature enabled. Neither board needs source changes for this feature.

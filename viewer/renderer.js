@@ -3,6 +3,7 @@ const address = document.querySelector('#address');
 const captureButton = document.querySelector('#capture');
 const streamButton = document.querySelector('#stream');
 const yoloButton = document.querySelector('#yolo');
+const picoButton = document.querySelector('#pico');
 const detections = document.querySelector('#detections');
 const status = document.querySelector('#status');
 const preview = document.querySelector('#preview');
@@ -180,3 +181,17 @@ address.addEventListener('input', () => {
   stopStream('');
 });
 refreshControls();
+
+picoButton.addEventListener('click', async () => {
+  picoButton.disabled = true;
+  stopYolo('');
+  stopStream('Opening the Pico dashboard…');
+  try {
+    const result = await window.camera.openPicoDashboard(address.value.trim());
+    status.textContent = result.error || 'Pico dashboard opened.';
+  } catch {
+    status.textContent = 'Could not open the Pico dashboard.';
+  } finally {
+    picoButton.disabled = false;
+  }
+});
