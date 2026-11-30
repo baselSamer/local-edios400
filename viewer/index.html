@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: http://*:81; base-uri 'none'; form-action 'none'">
+  <title>EDIOS Camera</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./renderer.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>EDIOS Camera</h1>
+    <form id="capture-form">
+      <div class="address">
+        <label for="address">Camera IPv4 address</label>
+        <input id="address" type="text" value="192.168.4.1" autocomplete="off" spellcheck="false" required>
+      </div>
+      <div class="controls">
+        <button type="submit" id="capture">Capture JPEG</button>
+        <button type="button" id="stream" disabled>Start live view</button>
+      </div>
+    </form>
+    <section aria-label="Camera preview">
+      <div id="preview">
+        <p id="placeholder">Capture a JPEG to preview the camera.</p>
+        <img id="snapshot" alt="Captured camera frame" hidden>
+      </div>
+      <footer>
+        <p id="status" role="status"></p>
+        <a id="save" download="edios-camera.jpg" hidden>Save JPEG</a>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

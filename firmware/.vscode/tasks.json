@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ESP32: Build",
+      "type": "process",
+      "command": "/usr/bin/fish",
+      "args": ["-c", "source /home/basel/esp/esp-idf/export.fish; and idf.py build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "ESP32: Configure",
+      "type": "process",
+      "command": "/usr/bin/fish",
+      "args": ["-c", "source /home/basel/esp/esp-idf/export.fish; and idf.py menuconfig"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ESP32: Flash",
+      "type": "process",
+      "command": "/usr/bin/fish",
+      "args": ["-c", "source /home/basel/esp/esp-idf/export.fish; and idf.py -p $argv[1] -b 115200 flash", "${input:espSerialPort}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ESP32: Monitor",
+      "type": "process",
+      "command": "/usr/bin/fish",
+      "args": ["-c", "source /home/basel/esp/esp-idf/export.fish; and idf.py -p $argv[1] monitor", "${input:espSerialPort}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "espSerialPort",
+      "type": "promptString",
+      "description": "ESP32 serial port",
+      "default": "/dev/ttyUSB0"
+    }
+  ]
+}

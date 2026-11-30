@@ -1,0 +1,26 @@
+menu "EDIOS Camera"
+
+    config EDIOS_WIFI_SSID
+        string "Wi-Fi network name (2.4 GHz)"
+        default ""
+        help
+            Leave blank to start the direct EDIOS-Camera access point.
+
+    config EDIOS_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+
+    choice EDIOS_MIC_PIN_MAP
+        prompt "INMP441 microphone pin map"
+        default EDIOS_MIC_POD_PINS
+        help
+            Choose the wiring fitted on your sensor pod. Verify the pins on the camera board.
+
+        config EDIOS_MIC_POD_PINS
+            bool "Frame sensor pod (SCK 41, WS 40, SD 39)"
+
+        config EDIOS_MIC_STARTUP_PINS
+            bool "Startup guide (SCK 14, WS 21, SD 47)"
+    endchoice
+
+endmenu

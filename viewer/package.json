@@ -1,0 +1,13 @@
+{
+  "name": "edios-camera-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JPEG capture and live camera viewer for EDIOS-400S",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.4.1"
+  }
+}

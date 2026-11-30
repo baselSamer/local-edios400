@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>INMP441 microphone test | EDIOS-400S</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: #0b141e;
+        --panel: #121e2b;
+        --border: #293b4e;
+        --text: #f0f6fa;
+        --muted: #adbed0;
+        --accent: #79e3cf;
+        --error: #ffc08f;
+        font:
+          100%/1.5 system-ui,
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text);
+      }
+      main {
+        width: min(100% - 2rem, 66rem);
+        margin: 3rem auto;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 3.5rem);
+        letter-spacing: -0.045em;
+        line-height: 1.1;
+      }
+      h2 {
+        font-size: 1.15rem;
+      }
+      .project {
+        color: var(--accent);
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+      }
+      .intro {
+        color: var(--muted);
+        margin: 0.75rem 0 1.8rem;
+        max-width: 44rem;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1rem;
+        align-items: start;
+      }
+      section {
+        min-width: 0;
+        padding: 1.25rem;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: 1rem;
+      }
+      .head,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+      }
+      .head {
+        justify-content: space-between;
+      }
+      #status {
+        margin: 1rem 0;
+        min-height: 3rem;
+        color: var(--muted);
+      }
+      #status[data-problem] {
+        color: var(--error);
+      }
+      button,
+      .download {
+        font: inherit;
+        font-weight: 700;
+        border: 0;
+        border-radius: 0.55rem;
+        padding: 0.7rem 0.9rem;
+      }
+      button {
+        background: var(--accent);
+        color: #0b2624;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+      .download {
+        color: var(--accent);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+      }
+      .plot {
+        margin: 1rem 0;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 10rem;
+        border-radius: 0.55rem;
+        background: #0b1723;
+      }
+      .plot-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      audio {
+        margin-bottom: 0.75rem;
+        width: 100%;
+        display: block;
+      }
+      audio[hidden] {
+        display: none;
+      }
+      dl {
+        margin: 0.75rem 0 0;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--border);
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        font-family: ui-monospace, monospace;
+        text-align: right;
+      }
+      aside p {
+        margin-top: 0.9rem;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      @media (max-width: 44rem) {
+        main {
+          margin-block: 1.5rem;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="project">EDIOS-400S · Companion bench test</p>
+        <h1>Microphone test</h1>
+        <p class="intro">
+          Record a short clip from the INMP441 on the ESP32-S3-CAM. Speak near
+          the microphone, then check the waveform and listen back.
+        </p>
+      </header>
+      <div class="layout">
+        <section aria-labelledby="capture-heading">
+          <div class="head">
+            <h2>Audio capture</h2>
+            <button id="record" disabled>Record 3 seconds</button>
+          </div>
+          <p id="status" role="status" aria-live="polite">
+            Checking the ESP32 connection…
+          </p>
+          <div class="plot">
+            <canvas
+              id="waveform"
+              aria-label="Waveform of the latest recording"
+              role="img"
+            ></canvas>
+            <div class="plot-meta">
+              <span>Waveform · auto-scaled</span><span id="level">Peak —</span>
+            </div>
+          </div>
+          <audio
+            id="playback"
+            controls
+            hidden
+            aria-label="Play the captured clip"
+          ></audio>
+          <div class="actions">
+            <a
+              class="download"
+              id="download"
+              download="edios-inmp441.wav"
+              hidden
+              >Download WAV</a
+            >
+          </div>
+        </section>
+        <aside>
+          <section aria-labelledby="pins-heading">
+            <h2 id="pins-heading">Microphone wiring</h2>
+            <dl>
+              <div>
+                <dt>VDD</dt>
+                <dd>ESP32 3.3 V</dd>
+              </div>
+              <div>
+                <dt>GND and L/R</dt>
+                <dd>ESP32 GND</dd>
+              </div>
+              <div>
+                <dt>SCK · clock</dt>
+                <dd id="sck">—</dd>
+              </div>
+              <div>
+                <dt>WS · word select</dt>
+                <dd id="ws">—</dd>
+              </div>
+              <div>
+                <dt>SD · mic data out</dt>
+                <dd id="sd">—</dd>
+              </div>
+            </dl>
+            <p>
+              GPIOs are read from the running firmware. Match the wires to the
+              board labels before recording.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <script>
+      const byId = (id) => document.getElementById(id);
+      const record = byId("record");
+      const status = byId("status");
+      const canvas = byId("waveform");
+      const player = byId("playback");
+      const download = byId("download");
+      let settings;
+      let samples;
+      let playbackUrl;
+
+      function report(message, problem = false) {
+        status.textContent = message;
+        status.toggleAttribute("data-problem", problem);
+      }
+
+      function draw() {
+        const bounds = canvas.getBoundingClientRect();
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.round(bounds.width * ratio));
+        canvas.height = Math.max(1, Math.round(bounds.height * ratio));
+        const { width, height } = canvas;
+        const context = canvas.getContext("2d");
+        const mid = height / 2;
+        context.fillStyle = "#2a4153";
+        for (let index = 1; index < 6; index++) {
+          context.fillRect(Math.round((width * index) / 6), 0, ratio, height);
+        }
+        context.fillRect(0, Math.round(mid), width, ratio);
+        if (!samples) return;
+
+        const scale = (mid - 5 * ratio) / Math.max(samples.peak, 1);
+        context.strokeStyle = "#79e3cf";
+        context.lineWidth = ratio;
+        context.beginPath();
+        for (let x = 0; x < width; x++) {
+          const first = Math.floor((x * samples.pcm.length) / width);
+          const last = Math.min(
+            samples.pcm.length,
+            Math.max(
+              first + 1,
+              Math.floor(((x + 1) * samples.pcm.length) / width),
+            ),
+          );
+          let low = samples.pcm[first];
+          let high = low;
+          for (let index = first + 1; index < last; index++) {
+            low = Math.min(low, samples.pcm[index]);
+            high = Math.max(high, samples.pcm[index]);
+          }
+          context.moveTo(x, mid - high * scale);
+          context.lineTo(x, mid - low * scale + ratio);
+        }
+        context.stroke();
+      }
+
+      function parseWav(buffer) {
+        const headerSize = 44;
+        const expectedSamples = settings.sampleRate * settings.seconds;
+        if (buffer.byteLength !== headerSize + expectedSamples * 2) {
+          throw new Error("The ESP32 returned an incomplete WAV recording.");
+        }
+
+        const view = new DataView(buffer);
+        if (
+          view.getUint32(0) !== 0x52494646 ||
+          view.getUint32(8) !== 0x57415645 ||
+          view.getUint16(20, true) !== 1 ||
+          view.getUint16(22, true) !== 1 ||
+          view.getUint32(24, true) !== settings.sampleRate ||
+          view.getUint16(34, true) !== 16 ||
+          view.getUint32(36) !== 0x64617461 ||
+          view.getUint32(40, true) !== expectedSamples * 2
+        ) {
+          throw new Error("The ESP32 sent an unexpected audio format.");
+        }
+
+        const pcm = new Int16Array(expectedSamples);
+        let peak = 0;
+        let low = 32767;
+        let high = -32768;
+        for (let index = 0; index < pcm.length; index++) {
+          const sample = view.getInt16(headerSize + index * 2, true);
+          pcm[index] = sample;
+          peak = Math.max(peak, Math.abs(sample));
+          low = Math.min(low, sample);
+          high = Math.max(high, sample);
+        }
+        return { pcm, peak, span: high - low };
+      }
+
+      async function capture() {
+        record.disabled = true;
+        player.pause();
+        report("Recording… speak near the INMP441.");
+        try {
+          const response = await fetch("/api/microphone", {
+            method: "POST",
+            headers: { "X-EDIOS-Mic-Test": "record" },
+            signal: AbortSignal.timeout(12000),
+          });
+          if (!response.ok)
+            throw new Error(
+              (await response.text()) || "The ESP32 could not record.",
+            );
+          const buffer = await response.arrayBuffer();
+          samples = parseWav(buffer);
+          const nextUrl = URL.createObjectURL(
+            new Blob([buffer], { type: "audio/wav" }),
+          );
+          player.src = nextUrl;
+          download.href = nextUrl;
+          player.hidden = false;
+          download.hidden = false;
+          if (playbackUrl) URL.revokeObjectURL(playbackUrl);
+          playbackUrl = nextUrl;
+          byId("level").textContent = samples.peak
+            ? `Peak ${(20 * Math.log10(samples.peak / 32768)).toFixed(1)} dBFS`
+            : "Peak −∞ dBFS";
+          draw();
+          if (samples.span < 4) {
+            report(
+              "The clip is nearly flat. Speak close to the mic and retry. If it stays flat, check power, SD and the L/R ground connection.",
+              true,
+            );
+          } else if (samples.peak >= 32767) {
+            report(
+              "Recording ready. The signal reached full scale. Move farther from the mic and retry if it sounds distorted.",
+              true,
+            );
+          } else {
+            report(
+              "Recording ready. Play it back to confirm you can hear your voice.",
+            );
+          }
+        } catch (error) {
+          const message =
+            error.name === "TimeoutError"
+              ? "No response from the ESP32."
+              : error.message;
+          report(
+            `Recording failed. ${message}${samples ? " The previous clip is still available." : ""}`,
+            true,
+          );
+        } finally {
+          record.disabled = false;
+        }
+      }
+
+      async function loadSettings() {
+        try {
+          const response = await fetch("/api/microphone", {
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!response.ok)
+            throw new Error("Microphone settings are unavailable.");
+          settings = await response.json();
+          if (
+            !["sck", "ws", "sd", "seconds", "sampleRate"].every((key) =>
+              Number.isInteger(settings[key]),
+            ) ||
+            settings.seconds <= 0 ||
+            settings.sampleRate <= 0
+          ) {
+            throw new Error("Microphone settings are invalid.");
+          }
+          for (const pin of ["sck", "ws", "sd"])
+            byId(pin).textContent = `GPIO ${settings[pin]}`;
+          record.textContent = `Record ${settings.seconds} seconds`;
+          record.disabled = false;
+          report("Ready to record from the ESP32 microphone.");
+        } catch (error) {
+          report(
+            "Could not read the microphone settings. Check the ESP32 Wi-Fi connection and reload this page.",
+            true,
+          );
+        }
+      }
+
+      record.addEventListener("click", capture);
+      new ResizeObserver(draw).observe(canvas);
+      draw();
+      loadSettings();
+    </script>
+  </body>
+</html>
