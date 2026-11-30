@@ -2,6 +2,8 @@ const form = document.querySelector('#capture-form');
 const address = document.querySelector('#address');
 const captureButton = document.querySelector('#capture');
 const streamButton = document.querySelector('#stream');
+const yoloButton = document.querySelector('#yolo');
+const detections = document.querySelector('#detections');
 const status = document.querySelector('#status');
 const preview = document.querySelector('#preview');
 const placeholder = document.querySelector('#placeholder');
@@ -12,12 +14,16 @@ let capturedAddress;
 let snapshotUrl;
 let streamImage;
 let streamTimeout;
+let yoloRun;
+let detectionUrl;
 
 address.value = localStorage.getItem('cameraAddress') || address.value;
 
-function refreshStreamButton() {
+function refreshControls() {
   streamButton.disabled = !capturedAddress || capturedAddress !== address.value.trim() || captureButton.disabled;
   streamButton.textContent = streamImage ? 'Stop live view' : 'Start live view';
+  yoloButton.disabled = captureButton.disabled || !address.value.trim();
+  yoloButton.textContent = yoloRun ? 'Stop YOLO' : 'Start YOLO';
 }
 
 function stopStream(message) {
@@ -29,7 +35,23 @@ function stopStream(message) {
   }
   snapshot.hidden = !snapshotUrl;
   status.textContent = message;
-  refreshStreamButton();
+  refreshControls();
+}
+
+function stopYolo(message) {
+  if (!yoloRun) return;
+  yoloRun = undefined;
+  void window.camera.stopYolo().catch(() => {});
+  detections.hidden = true;
+  detections.removeAttribute('src');
+  if (detectionUrl) {
+    URL.revokeObjectURL(detectionUrl);
+    detectionUrl = undefined;
+  }
+  placeholder.hidden = Boolean(snapshotUrl);
+  snapshot.hidden = !snapshotUrl;
+  status.textContent = message;
+  refreshControls();
 }
 
 form.addEventListener('submit', async (event) => {
@@ -39,6 +61,7 @@ form.addEventListener('submit', async (event) => {
   const cameraAddress = address.value.trim();
   captureButton.disabled = true;
   address.readOnly = true;
+  stopYolo('');
   stopStream('Capturing JPEG…');
 
   try {
@@ -73,7 +96,7 @@ form.addEventListener('submit', async (event) => {
   } finally {
     captureButton.disabled = false;
     address.readOnly = false;
-    refreshStreamButton();
+    refreshControls();
   }
 });
 
@@ -83,6 +106,7 @@ streamButton.addEventListener('click', () => {
     return;
   }
 
+  stopYolo('');
   const image = new Image();
   streamImage = image;
   image.alt = 'Live camera';
@@ -99,7 +123,60 @@ streamButton.addEventListener('click', () => {
   preview.append(image);
   streamTimeout = setTimeout(() => stopStream('No stream received. Check the connection and try again.'), 12_000);
   image.src = `http://${capturedAddress}:81/stream?${Date.now()}`;
-  refreshStreamButton();
+  refreshControls();
 });
 
-address.addEventListener('input', () => stopStream(''));
+yoloButton.addEventListener('click', async () => {
+  if (yoloRun) {
+    stopYolo('YOLO stopped.');
+    return;
+  }
+
+  stopStream('');
+  const run = { address: address.value.trim() };
+  yoloRun = run;
+  status.textContent = 'Starting YOLO and capturing a frame…';
+  refreshControls();
+
+  try {
+    while (yoloRun === run) {
+      const result = await window.camera.yoloFrame(run.address);
+      if (yoloRun !== run) return;
+      if (result.error) {
+        stopYolo(result.error);
+        return;
+      }
+
+      const nextUrl = URL.createObjectURL(new Blob([result.jpeg], { type: 'image/jpeg' }));
+      const frame = new Image();
+      frame.src = nextUrl;
+      try {
+        await frame.decode();
+      } catch {
+        URL.revokeObjectURL(nextUrl);
+        if (yoloRun === run) stopYolo('The YOLO frame could not be displayed.');
+        return;
+      }
+      if (yoloRun !== run) {
+        URL.revokeObjectURL(nextUrl);
+        return;
+      }
+
+      detections.src = nextUrl;
+      if (detectionUrl) URL.revokeObjectURL(detectionUrl);
+      detectionUrl = nextUrl;
+      detections.hidden = false;
+      snapshot.hidden = true;
+      placeholder.hidden = true;
+      status.textContent = `YOLO live · ${result.count} ${result.count === 1 ? 'detection' : 'detections'}`;
+    }
+  } catch {
+    if (yoloRun === run) stopYolo('Could not run YOLO. Check the Python setup and camera connection.');
+  }
+});
+
+address.addEventListener('input', () => {
+  stopYolo('');
+  stopStream('');
+});
+refreshControls();

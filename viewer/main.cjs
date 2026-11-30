@@ -1,14 +1,19 @@
 const { app, BrowserWindow, ipcMain, session } = require('electron');
 const { isIPv4 } = require('node:net');
 const path = require('node:path');
+const { createYoloWorker } = require('./yolo.cjs');
 
 const maxJpegBytes = 2 * 1024 * 1024;
 let window;
+let yoloSession;
 
-ipcMain.handle('camera:capture', async (event, address) => {
+function checkViewer(event) {
   if (event.sender !== window?.webContents || event.senderFrame !== window.webContents.mainFrame) {
     throw new Error('Unknown camera viewer');
   }
+}
+
+async function captureJpeg(address, signal = AbortSignal.timeout(10_000)) {
   if (typeof address !== 'string' || !isIPv4(address)) {
     return { error: 'Enter the camera’s IPv4 address.' };
   }
@@ -16,7 +21,7 @@ ipcMain.handle('camera:capture', async (event, address) => {
   try {
     const response = await fetch(`http://${address}/capture`, {
       redirect: 'error',
-      signal: AbortSignal.timeout(10_000),
+      signal,
     });
     if (!response.ok) {
       await response.body?.cancel();
@@ -40,6 +45,49 @@ ipcMain.handle('camera:capture', async (event, address) => {
   } catch {
     return { error: 'Could not reach the camera. Check its address and Wi-Fi connection.' };
   }
+}
+
+ipcMain.handle('camera:capture', (event, address) => {
+  checkViewer(event);
+  return captureJpeg(address);
+});
+
+function stopYolo() {
+  const session = yoloSession;
+  yoloSession = undefined;
+  session?.abort.abort();
+  session?.worker?.close();
+}
+
+ipcMain.handle('camera:yolo-stop', (event) => {
+  checkViewer(event);
+  stopYolo();
+});
+
+ipcMain.handle('camera:yolo-frame', async (event, address) => {
+  checkViewer(event);
+  const session = yoloSession ??= { abort: new AbortController(), busy: false };
+  if (session.busy) return { error: 'YOLO is processing a frame.' };
+
+  session.busy = true;
+  try {
+    const capture = await captureJpeg(address, AbortSignal.any([
+      session.abort.signal,
+      AbortSignal.timeout(10_000),
+    ]));
+    if (yoloSession !== session) return { error: 'YOLO stopped.' };
+    if (capture.error) {
+      stopYolo();
+      return capture;
+    }
+
+    session.worker ??= createYoloWorker();
+    const result = await session.worker.detect(capture.jpeg);
+    if (result.error && yoloSession === session) stopYolo();
+    return result;
+  } finally {
+    session.busy = false;
+  }
 });
 
 function openWindow() {
@@ -60,7 +108,10 @@ function openWindow() {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.loadFile(path.join(__dirname, 'index.html'));
-  window.on('closed', () => { window = null; });
+  window.on('closed', () => {
+    stopYolo();
+    window = null;
+  });
 }
 
 app.whenReady().then(() => {

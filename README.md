@@ -50,9 +50,9 @@ The driver captures the left slot of standard Philips I²S using 16 kHz sampling
 
 ## YOLO object detection
 
-The laptop runs YOLO11n and shows bounding boxes, class labels, and confidence scores in its own preview window. The script requests a fresh JPEG from the ESP32 after each inference pass. Use the camera's existing firmware.
+The Electron viewer can show YOLO11n bounding boxes, class labels, and confidence scores in its camera preview. Inference runs on the laptop. The viewer requests a fresh JPEG from the ESP32 after each inference pass.
 
-From the repository root, install the dependencies and run the offline image demo once while you have internet access. The first run downloads the pretrained model weights into the current directory.
+From the repository root, install the dependencies and run the offline image demo once while you have internet access. The first run downloads the pretrained model weights into the `yolo` directory.
 
 ```sh
 cd yolo
@@ -61,7 +61,9 @@ python3 -m venv .venv
 .venv/bin/python detect.py --image ../first-frame.jpg --output /tmp/edios-yolo.jpg
 ```
 
-Join **EDIOS-Camera** on Wi-Fi, then run the preview from the same directory. Use the board's reported IP if it is on your existing Wi-Fi network. Press **q** or **Esc** in the preview to exit.
+Still connected to the internet, run `cd ../viewer` and `npm ci` once to install Electron. Join **EDIOS-Camera** on Wi-Fi and run `npm start` in `viewer`. Enter the camera IP and click **Start YOLO**. The detections appear in the camera preview. Click **Stop YOLO** to exit detection mode.
+
+For a standalone preview, run the following from `yolo`. Press **q** or **Esc** to exit.
 
 ```sh
 .venv/bin/python detect.py --address 192.168.4.1

@@ -20,12 +20,14 @@
       <div class="controls">
         <button type="submit" id="capture">Capture JPEG</button>
         <button type="button" id="stream" disabled>Start live view</button>
+        <button type="button" id="yolo">Start YOLO</button>
       </div>
     </form>
     <section aria-label="Camera preview">
       <div id="preview">
         <p id="placeholder">Capture a JPEG to preview the camera.</p>
         <img id="snapshot" alt="Captured camera frame" hidden>
+        <img id="detections" alt="Live camera with YOLO detections" hidden>
       </div>
       <footer>
         <p id="status" role="status"></p>
